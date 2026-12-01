@@ -17,7 +17,7 @@ th{background:var(--acc2);color:#312e81;text-align:left;font-weight:650}th,td{pa
 <div class="bar"><svg width="30" height="30" viewBox="0 0 32 32"><line x1="7" y1="24" x2="16" y2="8" stroke="#10b981" stroke-width="3" stroke-linecap="round"/><line x1="16" y1="8" x2="25" y2="24" stroke="#64748b" stroke-width="3" stroke-linecap="round"/><line x1="7" y1="24" x2="25" y2="24" stroke="#0ea5e9" stroke-width="3" stroke-linecap="round"/><circle cx="7" cy="24" r="5.5" fill="#2563eb"/><circle cx="16" cy="8" r="5.5" fill="#9333ea"/><circle cx="25" cy="24" r="5.5" fill="#0d9488"/></svg><b>Vinculaciones RENTESEG · Manual</b><span class="sp"></span><a href="manual.pdf" download>⬇ Descargar PDF</a><a class="p" href="index.html">← Volver a la herramienta</a></div>
 <main>
 <h1 class="t">Guía de uso: Análisis de Vinculaciones RENTESEG</h1>
-<p class="ver">Versión 12 · Noviembre de 2026</p>
+<p class="ver">Versión 13 · Noviembre de 2026</p>
 <h2>1. ¿Para qué sirve?</h2>
 <p>Esta herramienta toma los Excel que entrega RENTESEG y los convierte en un gráfico que muestra cómo se relacionan las <strong>líneas telefónicas</strong>, las <strong>personas</strong> (identificadas por su número de documento) y los <strong>equipos</strong> (IMEI). Además, revisa los datos y avisa de situaciones que conviene mirar con atención, por ejemplo un mismo equipo usado con muchas líneas.</p>
 <p>Los avisos son <strong>indicios para revisar</strong>, no conclusiones. Siempre deben contrastarse con los documentos originales.</p>
@@ -282,11 +282,68 @@ th{background:var(--acc2);color:#312e81;text-align:left;font-weight:650}th,td{pa
 <p>Atajo: al hacer clic en un elemento del gráfico, el panel de detalle tiene un botón <strong>⏱ Línea de tiempo</strong> que abre directamente la de ese elemento. Para volver al gráfico, pulse de nuevo <strong>⏱ Línea de tiempo</strong>.</p>
 <h2>8. Guardar los resultados</h2>
 <ul>
-<li><strong>Excel:</strong> crea un libro con estas hojas: Hallazgos, Nodos, Relaciones, <strong>Cronología</strong> (todos los hechos ordenados por fecha, para anexar a informes) y <strong>Parámetros</strong> (fecha de procesamiento, valores de Ventana y Líneas por DNI, y los archivos de origen).</li>
+<li><strong>Excel:</strong> crea un libro de seis hojas, explicado hoja por hoja en el apartado siguiente.</li>
 <li><strong>PNG:</strong> imagen del gráfico tal como lo ve en pantalla, sobre fondo claro (cómoda para imprimir).</li>
 <li><strong>SVG:</strong> imagen vectorial, para editarla en programas de diseño o ampliarla sin perder calidad.</li>
 </ul>
 <p>Antes de exportar, acomode el gráfico como lo quiere ver. Se guarda la vista actual, y si activó «solo hallazgos» o ocultó algún tipo de elemento, eso también se refleja.</p>
+<h3>El Excel, hoja por hoja</h3>
+<p>El libro se llama <strong>analisis_vinculaciones.xlsx</strong>. Su primera hoja, <strong>Léame</strong>, resume lo que sigue. Todas las hojas de datos traen filtros en los encabezados, columnas ya ajustadas y fechas reales de Excel (formato dd/mm/aaaa hh:mm:ss), que se pueden ordenar y filtrar.</p>
+<table>
+<thead>
+<tr>
+<th>Hoja</th>
+<th>Qué contiene</th>
+<th>Columnas</th>
+<th>Cómo usarla</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Léame</strong></td>
+<td>La guía del libro</td>
+<td>Texto explicativo</td>
+<td>Léala primero</td>
+</tr>
+<tr>
+<td><strong>Hallazgos</strong></td>
+<td>Las alertas detectadas</td>
+<td>Severidad (Alta, Media, Baja), Tipo, Detalle, Entidades</td>
+<td>Filtre por Severidad o por Tipo para priorizar la revisión</td>
+</tr>
+<tr>
+<td><strong>Nodos</strong></td>
+<td>Cada línea, documento e IMEI identificado</td>
+<td>Tipo, Valor, Nombres, Operadores, Conexiones, Severidad (la mayor de los avisos en que participa)</td>
+<td>Filtre por Tipo para ver solo líneas, documentos o IMEI; ordene por Conexiones</td>
+</tr>
+<tr>
+<td><strong>Relaciones</strong></td>
+<td>Los vínculos entre dos elementos</td>
+<td>Origen, Destino, Tipo (titular, vinculación, desvinculación, bloqueo, reportante), Registros</td>
+<td>Filtre por Tipo. «Registros» indica cuántas filas de los Excel de origen respaldan el vínculo</td>
+</tr>
+<tr>
+<td><strong>Cronología</strong></td>
+<td>Todos los registros cargados, sin duplicados y ordenados por fecha</td>
+<td>Fecha, Hecho, Línea, IMEI, Documento, Tipo doc, Nombre, Operador, Fuente, Motivo</td>
+<td>Es la base de origen unificada. Filtre por Hecho, Línea, IMEI, Documento, Operador o fecha para armar la secuencia que necesite y anexarla a un informe</td>
+</tr>
+<tr>
+<td><strong>Parámetros</strong></td>
+<td>La constancia del procesamiento</td>
+<td>Parámetro, Valor</td>
+<td>Consérvela junto con el libro: permite explicar cómo se obtuvo el resultado</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Consejos de uso</strong></p>
+<ul>
+<li>Para ver la secuencia de un equipo, vaya a <strong>Cronología</strong> y filtre la columna <strong>IMEI</strong>. Para una persona, filtre <strong>Documento</strong>; para una línea, filtre <strong>Línea</strong>.</li>
+<li>Si los filtros no aparecen, actívelos en la pestaña <strong>Datos</strong> de Excel (botón <strong>Filtro</strong>).</li>
+<li>Los filtros de Excel solo ocultan filas en su copia del libro; no alteran los datos de origen.</li>
+<li>La hoja <strong>Hallazgos</strong> muestra los indicios por orden de severidad; la hoja <strong>Cronología</strong> permite adecuar el análisis a la hipótesis de cada investigación.</li>
+</ul>
 <h2>9. Cosas que conviene saber</h2>
 <ul>
 <li><strong>Una persona es su número de documento.</strong> Si dos registros tienen el mismo número, son la misma persona, aunque el nombre esté escrito en mayúsculas, minúsculas, con tilde o sin ella, con uno o dos nombres.</li>
