@@ -90,6 +90,7 @@ const C={L:'#2563eb',D:'#9333ea',I:'#0d9488'},NM={L:'Línea',D:'DNI',I:'IMEI'},K
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const S={};function reset(){Object.assign(S,{recs:[],seen:new Set(),files:[],hl:new Set(),N:new Map(),E:new Map(),F:[]})}reset();
 const nz=v=>v==null?'':String(v).trim();
+const nmk=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z ]/g,' ').replace(/\s+/g,' ').trim();
 const DV=r=>r.t==='V'&&/desvinc/i.test(r.tipo||'');
 function pd(s){const m=/(\d+)\/(\d+)\/(\d+)(?:\s+(\d+):(\d+):(\d+))?/.exec(s||'');return m?new Date(+m[3],m[2]-1,+m[1],+(m[4]||0),+(m[5]||0),+(m[6]||0)):null}
 const fd=d=>d?d.toLocaleString('es-PE',{dateStyle:'short',timeStyle:'medium'}):'';
@@ -114,7 +115,7 @@ async function load(files){
 }
 function analyze(){
  const N=S.N=new Map(),E=S.E=new Map(),F=S.F=[];S.hl=new Set();
- const node=(t,v,o)=>{if(!v)return null;const k=t+v;let n=N.get(k);if(!n){n={id:k,t,v,names:new Set(),ops:new Set(),deg:0,sev:0};N.set(k,n)}if(o.name)n.names.add(o.name.replace(/[ .]+$/,''));if(o.op)n.ops.add(o.op);return n};
+ const node=(t,v,o)=>{if(!v)return null;const k=t+v;let n=N.get(k);if(!n){n={id:k,t,v,names:new Set(),ops:new Set(),deg:0,sev:0};N.set(k,n)}if(o.name){const nm=o.name.replace(/[ .]+$/,''),k=nmk(nm);if(![...n.names].some(x=>nmk(x)===k))n.names.add(nm)}if(o.op)n.ops.add(o.op);return n};
  const edge=(a,b,kind,r)=>{if(!a||!b)return;const k=a.id+'|'+b.id+'|'+kind;let e=E.get(k);if(!e){e={source:a.id,target:b.id,kind,recs:[]};E.set(k,e)}e.recs.push(r)};
  for(const r of S.recs){const L=node('L',r.linea,r),D=node('D',r.dni,r),I=node('I',r.imei,r);
   edge(L,D,'titular',r);edge(I,L,r.t==='V'?(DV(r)?'desvinculación':'vinculación'):'bloqueo',r);if(r.t==='T')edge(I,D,'reportante',r)}
@@ -220,11 +221,34 @@ const cur=()=>view==='g'?$('#svg'):$('#tlsvg');
 function ser(){const c=cur().cloneNode(true);c.setAttribute('xmlns','http://www.w3.org/2000/svg');c.setAttribute('width',cur().clientWidth);c.setAttribute('height',cur().clientHeight);c.setAttribute('font-family','Arial,sans-serif');const bg=document.createElementNS('http://www.w3.org/2000/svg','rect');bg.setAttribute('width','100%');bg.setAttribute('height','100%');bg.setAttribute('fill','#f6f7fb');c.insertBefore(bg,c.firstChild);return new XMLSerializer().serializeToString(c)}
 $('#bS').onclick=()=>dl(new Blob([ser()],{type:'image/svg+xml'}),(view==='g'?'grafo':'linea_tiempo')+'_vinculaciones.svg');
 $('#bP').onclick=()=>{const w=cur().clientWidth,h=cur().clientHeight,im=new Image();im.onload=()=>{const cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;const x=cv.getContext('2d');x.fillStyle='#f6f7fb';x.fillRect(0,0,cv.width,cv.height);x.scale(2,2);x.drawImage(im,0,0);cv.toBlob(b=>dl(b,(view==='g'?'grafo':'linea_tiempo')+'_vinculaciones.png'))};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(ser())};
-$('#bX').onclick=()=>{const wb=XLSX.utils.book_new(),A=(n,r)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(r),n),q=id=>NM[id[0]]+' '+id.slice(1);
- A('Hallazgos',S.F.map(f=>({Severidad:['','Baja','Media','Alta'][f.sev],Tipo:f.tipo,Detalle:f.txt,Entidades:f.ids.map(q).join(', ')})));
- A('Nodos',[...S.N.values()].map(n=>({Tipo:NM[n.t],Valor:n.v,Nombres:[...n.names].join(' / '),Operadores:[...n.ops].join(' / '),Conexiones:n.deg,Severidad:n.sev})));
+$('#bX').onclick=()=>{const wb=XLSX.utils.book_new(),q=id=>NM[id[0]]+' '+id.slice(1),SV=['Sin aviso','Baja','Media','Alta'],FMT='dd/mm/yyyy hh:mm:ss',
+ xs=d=>d?Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),d.getHours(),d.getMinutes(),d.getSeconds())/864e5+25569:'',
+ A=(n,r,dc)=>{const ws=XLSX.utils.json_to_sheet(r),rg=XLSX.utils.decode_range(ws['!ref']||'A1'),cols=[];
+  for(let c=rg.s.c;c<=rg.e.c;c++){let w=10;for(let i=rg.s.r;i<=rg.e.r;i++){const x=ws[XLSX.utils.encode_cell({r:i,c})];if(!x||x.v==null)continue;if(c===dc&&i>0&&x.t==='n'){x.z=FMT;w=Math.max(w,20)}else w=Math.max(w,String(x.v).length)}cols.push({wch:Math.min(w+2,60)})}
+  ws['!cols']=cols;ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,n)};
+ const L=["VINCULACIONES RENTESEG · Guía de este libro de Excel","Generado el "+new Date().toLocaleString('es-PE')+" · Herramienta versión 13 (suite Siu Apps)","",
+ "HOJAS DEL LIBRO",
+ "1) Hallazgos — Las alertas detectadas: severidad, tipo, detalle y elementos involucrados. Es el resumen del análisis.",
+ "      Cómo usarla: filtre por Severidad o por Tipo para priorizar la revisión.",
+ "2) Nodos — Cada línea, documento (DNI u otro) e IMEI identificado, con nombres, operadores, número de conexiones y la mayor severidad de los avisos en que participa.",
+ "      Cómo usarla: filtre por Tipo para ver solo líneas, solo documentos o solo IMEI; ordene por Conexiones.",
+ "3) Relaciones — Cada vínculo entre dos elementos (titular, vinculación, desvinculación, bloqueo, reportante) y cuántos registros lo respaldan.",
+ "      Cómo usarla: filtre por Tipo de relación; la columna Registros indica cuántas filas de los Excel de origen lo sustentan.",
+ "4) Cronología — Todos los registros de los Excel cargados, sin duplicados y ordenados por fecha: activaciones, vinculaciones, desvinculaciones y bloqueos o reportes.",
+ "      Cómo usarla: es la base de origen unificada. Filtre por Hecho, Línea, IMEI, Documento, Operador o rango de Fecha para armar la secuencia que necesite y anexarla a un informe.",
+ "5) Parámetros — Constancia del procesamiento: fecha, valores de Ventana y de Líneas por DNI, total de registros y archivos de origen.",
+ "      Cómo usarla: consérvela junto con el resto del libro; permite explicar cómo se obtuvo el resultado.",
+ "",
+ "NOTAS",
+ "· Todas las hojas de datos tienen filtros en los encabezados (pestaña Datos de Excel, si los necesita reactivar).",
+ "· Las fechas son fechas reales de Excel (formato dd/mm/aaaa hh:mm:ss): se pueden ordenar y filtrar.",
+ "· Una persona se identifica por su número de documento. Si el mismo número aparece con el nombre escrito de otra forma, se muestra una sola vez.",
+ "· Los hallazgos son indicios para orientar la revisión, no conclusiones. Deben contrastarse con los documentos originales."];
+ const wl=XLSX.utils.aoa_to_sheet(L.map(x=>[x]));wl['!cols']=[{wch:150}];XLSX.utils.book_append_sheet(wb,wl,'Léame');
+ A('Hallazgos',S.F.map(f=>({Severidad:SV[f.sev],Tipo:f.tipo,Detalle:f.txt,Entidades:f.ids.map(q).join(', ')})));
+ A('Nodos',[...S.N.values()].map(n=>({Tipo:NM[n.t],Valor:n.v,Nombres:[...n.names].join(' / '),Operadores:[...n.ops].join(' / '),Conexiones:n.deg,Severidad:SV[n.sev]})));
  A('Relaciones',[...S.E.values()].map(e=>({Origen:q(e.source),Destino:q(e.target),Tipo:e.kind,Registros:e.recs.length})));
- A('Cronología',[...S.recs].sort((a,b)=>!a.f&&!b.f?0:!a.f?1:!b.f?-1:a.f-b.f).map(r=>({Fecha:fd(r.f),Hecho:r.t==='T'?(r.oper||'Bloqueo/reporte'):r.t==='V'?(DV(r)?'Desvinculación':'Vinculación'):'Activación',Línea:r.linea||'',IMEI:r.imei||'',Documento:r.dni||'','Tipo doc':r.td||'',Nombre:r.name||'',Operador:r.op||'',Fuente:r.fuente||'',Motivo:(r.mot||'').trim()})));
+ A('Cronología',[...S.recs].sort((a,b)=>!a.f&&!b.f?0:!a.f?1:!b.f?-1:a.f-b.f).map(r=>({Fecha:xs(r.f),Hecho:r.t==='T'?(r.oper||'Bloqueo/reporte'):r.t==='V'?(DV(r)?'Desvinculación':'Vinculación'):'Activación',Línea:r.linea||'',IMEI:r.imei||'',Documento:r.dni||'','Tipo doc':r.td||'',Nombre:r.name||'',Operador:r.op||'',Fuente:r.fuente||'',Motivo:(r.mot||'').trim()})),0);
  A('Parámetros',[{Parámetro:'Fecha de procesamiento',Valor:new Date().toLocaleString('es-PE')},{Parámetro:'Ventana (h)',Valor:$('#H').value},{Parámetro:'Líneas por DNI ≥',Valor:$('#N').value},{Parámetro:'Registros analizados',Valor:S.recs.length},...S.files.map(f=>({Parámetro:'Archivo',Valor:f[0]+' ('+f[1]+', '+f[2]+' registros nuevos)'}))]);
  XLSX.writeFile(wb,'analisis_vinculaciones.xlsx')};
 $('#bC').onclick=()=>{reset();$('#info').hidden=1;$('#st').textContent='Listo: se borraron los datos de la memoria.';$('#fl').innerHTML='';draw();tlOpts();tl();$('#empty').hidden=false};
