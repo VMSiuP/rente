@@ -86,7 +86,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 </script>
 <script>
 const $=s=>document.querySelector(s);
-const C={L:'#2563eb',D:'#9333ea',I:'#0d9488'},NM={L:'Línea',D:'DNI',I:'IMEI'},KC={titular:'#64748b','vinculación':'#10b981','desvinculación':'#94a3b8',bloqueo:'#111827',reportante:'#0ea5e9'},KD={'desvinculación':'6 5',bloqueo:'9 5',reportante:'1 6'},SVN=['','Bajo','Medio','Alto'],SEV=['#ffffff','#94a3b8','#f59e0b','#dc2626'];
+const C={L:'#2563eb',D:'#9333ea',I:'#0d9488'},NM={L:'Línea',D:'DNI',I:'IMEI',O:'Operador'},KC={titular:'#64748b','vinculación':'#10b981','desvinculación':'#94a3b8',bloqueo:'#111827',reportante:'#0ea5e9'},KD={'desvinculación':'6 5',bloqueo:'9 5',reportante:'1 6'},SVN=['','Bajo','Medio','Alto'],SEV=['#ffffff','#94a3b8','#f59e0b','#dc2626'];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const S={};function reset(){Object.assign(S,{recs:[],seen:new Set(),files:[],hl:new Set(),N:new Map(),E:new Map(),F:[]})}reset();
 const nz=v=>v==null?'':String(v).trim();
@@ -123,8 +123,8 @@ function analyze(){
  const add=(sev,tipo,txt,ids)=>F.push({sev,tipo,txt,ids});
  const AC=S.recs.filter(r=>!DV(r));
  const g=(kf,vf)=>{const m=new Map();for(const r of AC){if(kf==='dni'&&r.ent)continue;const k=r[kf],v=r[vf];if(k&&v){if(!m.has(k))m.set(k,new Set());m.get(k).add(v)}}return m};
- const P={linea:'L',dni:'D',imei:'I'},T={linea:'Línea',dni:'DNI',imei:'IMEI'};
- const rule=(kf,vf,min,hi,tipo)=>{for(const [k,s] of g(kf,vf))if(s.size>=min)add(s.size>=hi?3:2,tipo,`${T[kf]} ${k}: ${s.size} ${vf==='linea'?'líneas':vf==='dni'?'DNI distintos':'IMEI distintos'}`,[P[kf]+k,...[...s].map(x=>P[vf]+x)])};
+ const P={linea:'L',dni:'D',imei:'I',op:'O'},T={linea:'Línea',dni:'DNI',imei:'IMEI',op:'Operador'};
+ const rule=(kf,vf,min,hi,tipo)=>{for(const [k,s] of g(kf,vf))if(s.size>=min)add(s.size>=hi?3:2,tipo,`${T[kf]} ${k}: ${s.size} ${vf==='linea'?'líneas':vf==='dni'?'DNI distintos':vf==='op'?'operadores distintos':'IMEI distintos'}`,[P[kf]+k,...[...s].map(x=>P[vf]+x)])};
  rule('imei','linea',2,4,'IMEI compartido entre líneas');
  rule('imei','dni',2,3,'IMEI compartido entre personas');
  rule('linea','dni',2,3,'Línea con varios titulares');
@@ -226,7 +226,7 @@ $('#bX').onclick=()=>{const wb=XLSX.utils.book_new(),q=id=>NM[id[0]]+' '+id.slic
  A=(n,r,dc)=>{const ws=XLSX.utils.json_to_sheet(r),rg=XLSX.utils.decode_range(ws['!ref']||'A1'),cols=[];
   for(let c=rg.s.c;c<=rg.e.c;c++){let w=10;for(let i=rg.s.r;i<=rg.e.r;i++){const x=ws[XLSX.utils.encode_cell({r:i,c})];if(!x||x.v==null)continue;if(c===dc&&i>0&&x.t==='n'){x.z=FMT;w=Math.max(w,20)}else w=Math.max(w,String(x.v).length)}cols.push({wch:Math.min(w+2,60)})}
   ws['!cols']=cols;ws['!autofilter']={ref:ws['!ref']};XLSX.utils.book_append_sheet(wb,ws,n)};
- const L=["VINCULACIONES RENTESEG · Guía de este libro de Excel","Generado el "+new Date().toLocaleString('es-PE')+" · Herramienta versión 13 (suite Siu Apps)","",
+ const L=["VINCULACIONES RENTESEG · Guía de este libro de Excel","Generado el "+new Date().toLocaleString('es-PE')+" · Herramienta versión 14 (suite Siu Apps)","",
  "HOJAS DEL LIBRO",
  "1) Hallazgos — Las alertas detectadas: severidad, tipo, detalle y elementos involucrados. Es el resumen del análisis.",
  "      Cómo usarla: filtre por Severidad o por Tipo para priorizar la revisión.",
